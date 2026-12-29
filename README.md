@@ -22,7 +22,11 @@ npm ci
 npm run tauri dev
 ```
 
-This opens a separate desktop window. Run `npm run tauri build -- --no-bundle` for an offline build with the UI embedded. Launch `target/release/rustyview.exe` on Windows or `target/release/rustyview` on Linux. Keep the adjacent `native/` folder and any generated runtime DLLs beside the executable. No development server is needed to run the release.
+The desktop window opens maximized. Use the Windows restore button for a centered 1040 by 680 window.
+
+To make a Windows installer, run `npm run tauri build -- --bundles nsis`. The build finishes without launching the app. Run the setup executable under `target/release/bundle/nsis/` to install it, or open `target/release/rustyview.exe` directly.
+
+Run `npm run tauri build -- --no-bundle` for an offline build with the UI embedded. Launch `target/release/rustyview.exe` on Windows or `target/release/rustyview` on Linux. Keep the adjacent `native/` folder and any generated runtime DLLs beside the executable. No development server is needed to run the release.
 
 ## Browser preview
 
@@ -38,8 +42,12 @@ Open [localhost:1420](http://localhost:1420). This optional UI preview uses PDF.
 ## Reading locally
 
 - **Open file** accepts PDFs, JPEG, PNG and WebP. Use **+** beside Folders to scan a directory through the system picker where supported.
-- Double-click a card, press Enter on a focused card or tap on touchscreens. Use the checkbox to reveal bulk actions. Right-click or use **…** for the same menu.
-- Scroll continuously, use ← and →, type a page number or open the thumbnail rail beside the page controls. Zoom from 25% to 400% using the buttons, Ctrl and the mouse wheel, or Ctrl with +/−. Click the percentage or press Ctrl+0 to fit the page. Escape returns to the library.
+- Click a card or press Enter to open it. Select several files in **Open file** to add them to the library. Use the checkboxes for bulk actions.
+- **Back** or Escape returns to the library and closes the document. If the PDF has unsaved edits, choose Save, Discard edits or close the prompt to stay in the viewer.
+- For **File info**, use the info button in the viewer, select one library file, or open its right-click menu. The dialog shows the saved file's name, type, size, PDF page count, folder and available creation and modification dates.
+- Use the book icon for **Two-page view**. Pages appear in pairs starting with 1 and 2. Click a page to target it for edits. The arrows, page number and thumbnails still select individual pages.
+- Slide two fingers to scroll. Pinch or use Ctrl+wheel to zoom from 25% to 400%. Click the percentage or press Ctrl+0 to fit. Swipe right with two fingers at fit size or below to return to the library. Zoomed pages pan only as far as their edges.
+- In **Settings**, turn off single-click opening to require a double-click, or disable swipe-back independently. Use the timer button in the viewer header to toggle **Auto-fade**. After 3 seconds of inactivity, the toolbar space becomes available for reading without changing the page scale. Scroll, move the pointer, tap or press a key to reveal controls. Set the delay in Settings or enter **0** to keep controls visible.
 - Recent keeps the last 100 opened documents and their last-read pages. On desktop, the app stores paths and page numbers in `library.json` in its local data directory. On Windows this is `%LOCALAPPDATA%\app.rustyview.reader`. Moving a file requires picking it again. Folder scans last for the session.
 - Android and the browser preview retain opened files locally in IndexedDB, subject to storage limits. No files are uploaded. Hide the bundled samples from Settings.
 
@@ -63,6 +71,17 @@ Open [localhost:1420](http://localhost:1420). This optional UI preview uses PDF.
 | Undo and redo | Use **Ctrl+Z** and **Ctrl+Y** or **Ctrl+Shift+Z** before saving. |
 | Save | **Ctrl+S** saves edits. **Ctrl+Shift+S** opens **Save As**. Saving opens the result with a fresh history. Splitting leaves the current edits open. |
 
+## Convert a file
+
+Select a single library file and choose **Convert** from its action bar or right-click menu. Choose the format and use **Save copy**. On desktop, choose a new name to avoid overwriting an existing file.
+
+| Source | Output |
+| --- | --- |
+| PDF | PNG, JPEG or WebP of a numbered page, or plain text from all pages with selectable text |
+| PNG, JPEG or WebP | A single-page PDF or another supported image format |
+
+Images are limited to 4,096 pixels on the longest side. JPEG uses a white background for transparent areas. Plain text export does not run OCR or preserve the page layout.
+
 ## Markup, forms and compression
 
 | Tool | How to use it |
@@ -77,7 +96,7 @@ Open [localhost:1420](http://localhost:1420). This optional UI preview uses PDF.
 
 Markup and form edits support undo and redo. Saved annotations remain visible after reopening. The eraser works on the current editing session. Form support covers editable AcroForm text, checkbox, radio, dropdown and list fields. XFA, password fields, certificate signing and scripted form calculations are unsupported. Form appearance generation can reject characters outside the supported font encoding.
 
-Compression targets ordinary RGB JPEG images. The desktop engine also removes unreachable PDF objects and compresses eligible streams. It skips images with masks or custom color spaces. If the result would be the same size or larger, **Save copy** stays disabled.
+Small trades image detail for size. High quality keeps losslessly encoded images intact. The desktop engine packs PDF objects and can shrink RGB and grayscale images, including many scans. It skips images with masks or custom color spaces. Already optimized files may shrink very little. If the result would be the same size or larger, **Save copy** stays disabled.
 
 ### Appearance and shortcuts
 
@@ -109,7 +128,7 @@ Android saves local copies inside rustyView. **Save As** names a separate copy. 
 | Library | Persistent recents, thumbnails, file search, sorting, type filters, grid/list, multi-select | Persistent folder access and refresh |
 | Viewer | Continuous scrolling, thumbnails, zoom, cache, resume, inversion, search, selection and copy | Bookmarks |
 | Editing | Rotate, delete, reorder, markup, drawn signatures, fill forms, undo and redo | Additional shapes |
-| File actions | Merge, split, extract, compress, Save and Save As | Convert, native share sheet |
+| File actions | Merge, split, extract, compress, Save, Save As and format conversion | Native share sheet |
 | Sync | Revision-aware resume rules and page transfer order in Rust | Account authentication, storage provider, page encoding and transfer |
 
 Page edits stay in memory until you save. Planned toolbar actions open an explanatory dialog.
@@ -176,6 +195,8 @@ cargo check --workspace    # includes Tauri and platform dependencies
 npm test                   # library rules, page order and split ranges
 npm run build              # production UI
 node tests/smoke.js        # with npm run dev running and Chrome installed
+node tests/convert-smoke.js # verifies PDF, PNG, JPEG, WebP and plain text exports
+node tests/reader-smoke.js # gestures, two-page view, info and settings
 node tests/edit-smoke.js   # same setup, verifies clipboard and exported PDFs
 node tests/markup-smoke.js # generates target/fields.pdf and target/markup.pdf
 cargo test --locked -p rustyview --lib -- --include-ignored --test-threads=1  # run after markup-smoke with PDFIUM_LIBRARY

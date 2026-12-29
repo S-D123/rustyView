@@ -75,7 +75,7 @@ export async function openDocument(item) {
     count: 1,
     close: () => image.close(),
     draw(canvas, index, width, height) {
-      const scale = scaleFor(image, width, height);
+      const scale = Math.min(1, scaleFor(image, width, height));
       canvas.width = Math.max(1, Math.round(image.width * scale));
       canvas.height = Math.max(1, Math.round(image.height * scale));
       canvas

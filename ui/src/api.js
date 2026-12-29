@@ -176,13 +176,7 @@ export async function savePages(
       modified: file.lastModified,
       opened: Date.now(),
     };
-    if (!native) {
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(file);
-      link.download = filename;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    }
+    if (!native) download(file);
     await remember(item, 0, 0);
     files.push(item);
   }
@@ -214,4 +208,21 @@ async function browserExport(group) {
     pdf.addPage(copy);
   }
   return pdf.save();
+}
+
+function download(file) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
+export async function saveConversion(blob, name, format) {
+  if (desktop)
+    return invoke("save_conversion", await blob.arrayBuffer(), {
+      headers: { "x-format": format },
+    });
+  download(new File([blob], name + "." + format, { type: blob.type }));
+  return true;
 }

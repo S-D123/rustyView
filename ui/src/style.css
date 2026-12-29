@@ -159,7 +159,7 @@ h1 {
 }
 .search,
 .sort {
-  border: 1px solid #dedfe2;
+  border: 1px solid var(--line);
   border-radius: 9px;
   height: 40px;
   padding: 0 12px;
@@ -238,7 +238,7 @@ article {
 .preview {
   aspect-ratio: 1.19;
   background: #f5f5f6;
-  border: 1px solid #e9e9eb;
+  border: 1px solid var(--line);
   border-radius: 12px;
   display: grid;
   place-items: center;
@@ -442,6 +442,7 @@ dialog::backdrop {
   outline: none;
 }
 #pages {
+  overflow: clip;
   position: relative;
   margin: auto;
 }
@@ -797,6 +798,14 @@ dialog {
   background: var(--tint);
   color: #ff986b;
 }
+.dark .brand,
+.dark .search input {
+  color: inherit;
+}
+.dark article input:not(:checked) {
+  background: #24272e;
+  border-color: #656b77;
+}
 .dark #stage {
   background: #111318;
 }
@@ -879,5 +888,193 @@ footer,
   }
   #searchbar {
     top: calc(84px + env(safe-area-inset-top));
+  }
+}
+
+#autoFade[aria-pressed="true"],
+#spread[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+#stage,
+html {
+  overscroll-behavior-x: none;
+}
+#viewer {
+  position: relative;
+}
+#viewer header {
+  overflow-x: auto;
+}
+#editor,
+footer {
+  flex: none;
+  transition: opacity 0.18s;
+}
+#viewer.idle :is(#editor, footer) {
+  opacity: 0;
+  pointer-events: none;
+}
+#workspace {
+  transition: margin-top 0.18s;
+}
+#viewer.idle #workspace {
+  margin-top: calc(-1 * var(--editor-height));
+}
+@media (prefers-reduced-motion: reduce) {
+  #workspace,
+  #editor,
+  footer {
+    transition: none;
+  }
+}
+@media (max-width: 430px) {
+  #viewer header button {
+    padding-inline: 4px;
+  }
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 48%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 12px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--accent);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
+  }
+}
+@media (max-width: 440px) {
+  footer button {
+    padding-inline: 4px;
+  }
+}
+dialog.panel {
+  width: min(490px, 94vw);
+  padding: 22px 26px 16px;
+  border-radius: 18px;
+  box-shadow: 0 18px 70px #14182b33;
+}
+.panel::backdrop {
+  background: #15192559;
+}
+.panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 21px;
+  letter-spacing: -0.5px;
+}
+.panel h2 svg {
+  padding: 9px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--accent);
+  background: var(--tint);
+}
+.panel #close {
+  margin: 2px -7px 0 0;
+}
+.panel #detail {
+  color: inherit;
+  line-height: 1.45;
+  margin-top: 16px;
+}
+.panel dl {
+  display: grid;
+  grid-template-columns: minmax(86px, 27%) minmax(0, 1fr);
+  margin: 0;
+}
+.panel :is(dt, dd),
+.panel #detail label {
+  padding: 13px 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.panel dt,
+.panel #detail small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.panel dd {
+  user-select: text;
+}
+.panel dd:first-of-type {
+  font-weight: 620;
+}
+.panel #detail label {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-weight: 550;
+}
+.panel #detail small {
+  display: block;
+  margin-top: 3px;
+}
+.panel #detail :is(input, select) {
+  margin: 0;
+  width: auto;
+  flex: none;
+  font-weight: 500;
+}
+.panel #detail input[type="number"] {
+  width: 76px;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.panel #detail input[type="checkbox"] {
+  appearance: none;
+  cursor: pointer;
+  width: 40px;
+  height: 23px;
+  border-radius: 20px;
+  padding: 3px;
+  background: #9398a3;
+}
+.panel #detail input:checked {
+  background: var(--accent);
+}
+.panel #detail input[type="checkbox"]::before {
+  content: "";
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 4px #0003;
+  transition: transform 0.15s;
+}
+.panel #detail input:checked::before {
+  transform: translateX(17px);
+}
+.panel #detail button {
+  margin: 6px 0 0 -9px;
+}
+
+.panel #detail select {
+  appearance: auto;
+  min-width: 110px;
+  cursor: pointer;
+}
+@media (forced-colors: active) {
+  .panel #detail input[type="checkbox"] {
+    appearance: auto;
+  }
+  .panel #detail input[type="checkbox"]::before {
+    display: none;
   }
 }

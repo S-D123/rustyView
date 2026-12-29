@@ -3001,12 +3001,14 @@ dependencies = [
  "serde",
  "tauri",
  "tauri-build",
+ "tempfile",
 ]
 
 [[package]]
 name = "rustyview-compress"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "image",
  "lopdf",
 ]

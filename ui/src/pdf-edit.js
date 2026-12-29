@@ -1,5 +1,6 @@
 import {
   PDFDocument,
+  decodePDFRawStream,
   PDFName,
   PDFHexString,
   PDFString,
@@ -228,15 +229,19 @@ export async function applyEdits(data, group) {
 export async function compressPreview(data, preset) {
   const pdf = await PDFDocument.load(data, { updateMetadata: false });
   const [max, quality] = {
-    Small: [1200, 0.5],
-    Balanced: [2000, 0.75],
+    Small: [1050, 0.38],
+    Balanced: [1680, 0.65],
     "High quality": [4096, 0.92],
   }[preset];
   for (const [ref, obj] of pdf.context.enumerateIndirectObjects()) {
     const attr = (k) => String(obj.dict?.get?.(PDFName.of(k)));
     if (
       attr("Subtype") !== "/Image" ||
-      attr("Filter") !== "/DCTDecode" ||
+      ![
+        "/DCTDecode",
+        "[ /DCTDecode ]",
+        "[ /ASCII85Decode /DCTDecode ]",
+      ].includes(attr("Filter")) ||
       attr("ColorSpace") !== "/DeviceRGB" ||
       ["SMask", "Mask", "Decode", "DecodeParms"].some(
         (k) => attr(k) !== "undefined",
@@ -244,8 +249,13 @@ export async function compressPreview(data, preset) {
     )
       continue;
     if (+attr("Width") * +attr("Height") > 32000000) continue;
+    const bytes = attr("Filter").includes("ASCII85Decode")
+      ? decodePDFRawStream(
+          pdf.context.stream(obj.contents, { Filter: "ASCII85Decode" }),
+        ).decode()
+      : obj.contents;
     const image = await createImageBitmap(
-      new Blob([obj.contents], { type: "image/jpeg" }),
+      new Blob([bytes], { type: "image/jpeg" }),
     );
     const canvas = document.createElement("canvas"),
       scale = Math.min(1, max / Math.max(image.width, image.height));

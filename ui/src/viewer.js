@@ -24,13 +24,28 @@ import {
 import { pageStrip } from "./pages.js";
 import { editHistory, pageList, splitPlan } from "./edit.js";
 import { textSearch, copySelection } from "./text.js";
-import { $, home, menu, viewer, dialog, load, button, message } from "./dom.js";
+import {
+  fileInfo,
+  $,
+  home,
+  menu,
+  viewer,
+  dialog,
+  load,
+  button,
+  message,
+} from "./dom.js";
 
 import { markup } from "./markup.js";
 export function setupViewer(refresh, register) {
   const stage = $("#stage"),
     thumbs = $("#thumbs"),
     number = $("#number");
+  const pages = $("#pages");
+  let columns = 1,
+    idle,
+    swipe = 0,
+    lastWheel = 0;
   let strip,
     current,
     index,
@@ -143,7 +158,7 @@ export function setupViewer(refresh, register) {
   function compression() {
     message(
       "Compress PDF",
-      "Choose a preset to preview the size of a separate copy. Photos may lose detail.",
+      "Small reduces image detail most. Text and already optimized PDFs may shrink very little.",
     );
     const select = document.createElement("select"),
       report = document.createElement("output");
@@ -183,7 +198,7 @@ export function setupViewer(refresh, register) {
           (output.length >= before
             ? "\nNo size reduction with this preset."
             : "\n" +
-              Math.round(100 * (1 - output.length / before)) +
+              (100 * (1 - output.length / before)).toFixed(1) +
               "% smaller");
         apply.disabled = output.length >= before;
       } catch (e) {
@@ -247,16 +262,40 @@ export function setupViewer(refresh, register) {
   function jump(n) {
     const page = Math.min(count - 1, Math.max(0, n));
     number.value = page + 1;
-    stage.scrollTop = page * stride;
+    stage.scrollTop = Math.floor(page / columns) * stride;
     select(page);
   }
-  function layout() {
-    stride = strip.layout(zoom);
+  function layout(pointer) {
+    const old = pointer && pages.getBoundingClientRect(),
+      oldStride = stride;
+    const editorHeight = $("#editor").offsetHeight;
+    viewer.style.setProperty("--editor-height", editorHeight + "px");
+    stride = strip.layout(
+      zoom,
+      columns,
+      viewer.clientHeight - editorHeight,
+      index,
+    );
+    $("#spread").setAttribute("aria-pressed", columns === 2);
     $("#zoom").textContent = Math.round(zoom * 100) + "%";
     $("#minus").disabled = zoom <= 0.25;
     $("#plus").disabled = zoom >= 4;
-    stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
-    jump(index);
+    if (pointer) {
+      strip.paint(index, false);
+      const next = pages.getBoundingClientRect();
+      stage.scrollBy(
+        (pointer.clientX - old.left) * (next.width / old.width - 1) +
+          next.left -
+          old.left,
+        (pointer.clientY - old.top) * (stride / oldStride - 1) +
+          next.top -
+          old.top,
+      );
+      strip.paint(index, false);
+    } else {
+      stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+      jump(index);
+    }
   }
   function updateActions() {
     undo.disabled = !history.canUndo;
@@ -283,6 +322,8 @@ export function setupViewer(refresh, register) {
     index = Math.min(at, count - 1);
     $("#total").textContent = "/ " + count;
     number.max = count;
+    $("#spread").disabled = count === 1;
+    if (count === 1) columns = 1;
     $("#rail").disabled = count === 1;
     if (count === 1) thumbs.hidden = true;
     $("#rail").setAttribute("aria-expanded", String(!thumbs.hidden));
@@ -316,7 +357,8 @@ export function setupViewer(refresh, register) {
       [item, ...others].some((f) => !f.pdf)
     )
       return message(action, "Choose PDF files only.");
-    home.inert = true;
+    if (busy || current) return;
+    busy = home.inert = true;
     try {
       const doc = await load(item);
       sources = [doc];
@@ -337,20 +379,24 @@ export function setupViewer(refresh, register) {
       ])
         b.disabled = !item.pdf;
       paint.reset(item.pdf);
-      zoom = 1;
+      columns = zoom = 1;
+      syncFade();
+      swipe = 0;
       thumbs.hidden = true;
       $("#pages").classList.toggle("inverted", action === "Invert");
       const start = Math.min(item.position?.page ?? 0, doc.count - 1);
       if (action === "Rotate") history.rotate(start);
       rebuild(start);
       stage.focus({ preventScroll: true });
+      busy = false;
+      wake();
       if (action === "Merge") await append(others);
       if (action === "Split") splitDialog();
       if (action === "Compress") compression();
     } catch (e) {
       message("Could not open file", String(e));
     } finally {
-      home.inert = false;
+      busy = home.inert = false;
     }
   }
   async function append(items = []) {
@@ -392,9 +438,12 @@ export function setupViewer(refresh, register) {
     setDirty(false);
     viewer.hidden = true;
     home.hidden = false;
+    wake();
     refresh();
   }
   async function save(mode, groups = [history.pages], outputName, compressed) {
+    const closeAfter = mode === "close";
+    if (closeAfter) mode = "save";
     if (busy || !current.pdf) return;
     if (native && !desktop && mode === "as" && !outputName) {
       return form(
@@ -434,7 +483,10 @@ export function setupViewer(refresh, register) {
         const file = outputs[0];
         file.position = { page: index, offset: 0 };
         close();
-        await openItem(file);
+        if (!closeAfter) {
+          busy = false;
+          await openItem(file);
+        }
       }
       message(
         "Saved",
@@ -450,16 +502,18 @@ export function setupViewer(refresh, register) {
   }
   $("#save").onclick = () => save("save");
   $("#saveAs").onclick = () => save("as");
+  $("#info").onclick = () => fileInfo(current, sources[0].count);
   $("#back").onclick = () => {
-    if (!history.dirty || !current.pdf) return close();
+    if (busy || !current) return;
+    if (!current.pdf || !history.dirty) return close();
     message(
       "Unsaved changes",
-      "Save your edits before returning to the library?",
+      "Save changes to " + current.name + " before returning to the library?",
     );
     $("#detail").append(
       button("Save", Check, () => {
         dialog.close();
-        save("save");
+        save("close");
       }),
       button("Discard edits", X, () => {
         dialog.close();
@@ -473,14 +527,75 @@ export function setupViewer(refresh, register) {
       e.returnValue = true;
     }
   });
+  const autoFade = $("#autoFade");
+  function syncFade() {
+    const enabled = Number(localStorage.getItem("fadeSeconds") ?? 3) > 0;
+    autoFade.setAttribute("aria-pressed", enabled);
+    autoFade.title = enabled ? "Disable auto-fade" : "Enable auto-fade";
+  }
+  autoFade.onclick = () => {
+    const delay = Number(localStorage.getItem("fadeSeconds") ?? 3);
+    if (delay) localStorage.setItem("previousFade", delay);
+    localStorage.setItem(
+      "fadeSeconds",
+      delay ? 0 : localStorage.getItem("previousFade") || 3,
+    );
+    syncFade();
+    stage.focus({ preventScroll: true });
+    wake();
+  };
+  function wake() {
+    clearTimeout(idle);
+    viewer.classList.remove("idle");
+    if (!current) return;
+    const seconds = Number(localStorage.getItem("fadeSeconds") ?? 3);
+    if (seconds > 0)
+      idle = setTimeout(() => {
+        if (
+          !dialog.open &&
+          $("#searchbar").hidden &&
+          !window.getSelection()?.toString() &&
+          !viewer.querySelector("button:focus-visible, input:focus") &&
+          pages.dataset.tool === "Select text"
+        )
+          viewer.classList.add("idle");
+      }, seconds * 1000);
+  }
+  for (const event of [
+    "pointermove",
+    "pointerdown",
+    "keydown",
+    "focusin",
+    "click",
+  ])
+    document.addEventListener(event, wake, { passive: true });
+  window.addEventListener("wheel", wake, { capture: true, passive: true });
+  dialog.addEventListener("close", wake);
+  $("#spread").onclick = () => {
+    columns = columns === 1 ? 2 : 1;
+    layout();
+  };
+  pages.addEventListener(
+    "pointerdown",
+    (e) => {
+      const slot = e.target.closest("[data-slot]");
+      if (columns === 2 && slot) select(+slot.dataset.slot);
+    },
+    true,
+  );
   stage.onscroll = () => {
     if (!strip) return;
+    if (
+      viewer.classList.contains("idle") &&
+      stage.scrollTop + stage.clientHeight < stage.scrollHeight - 1
+    )
+      wake();
     const threshold = Math.min(stride / 2, stage.clientHeight * 0.45);
+    const row = Math.max(0, Math.floor((stage.scrollTop + threshold) / stride));
     select(
-      Math.max(
-        0,
-        Math.min(count - 1, Math.floor((stage.scrollTop + threshold) / stride)),
-      ),
+      row === Math.floor(index / columns)
+        ? index
+        : Math.min(count - 1, row * columns),
     );
   };
   thumbs.onscroll = () => strip?.paint(index, false);
@@ -503,13 +618,46 @@ export function setupViewer(refresh, register) {
     zoom = 1;
     layout();
   };
-  stage.addEventListener(
+  let controlDown = false;
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Control" || e.key === "Meta") controlDown = true;
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.key === "Control" || e.key === "Meta") controlDown = false;
+  });
+  window.addEventListener("blur", () => (controlDown = false));
+  viewer.addEventListener(
     "wheel",
     (e) => {
+      if (!strip || busy) return;
+      if (e.timeStamp - lastWheel > 200) swipe = 0;
+      lastWheel = e.timeStamp;
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
-        magnify(e.deltaY < 0 ? 0.25 : -0.25);
-      }
+        swipe = 0;
+        if (!stage.contains(e.target) || !e.deltaY) return;
+
+        // Chromium reports a trackpad pinch as Ctrl+wheel without a Control keydown.
+        const factor =
+          controlDown || e.deltaMode
+            ? Math.pow(1.25, -Math.sign(e.deltaY))
+            : Math.exp(-e.deltaY / 100);
+        const next = Math.min(4, Math.max(0.25, zoom * factor));
+        if (next !== zoom) {
+          zoom = next;
+          layout(e);
+        }
+      } else if (
+        stage.contains(e.target) &&
+        e.deltaX < -2 * Math.abs(e.deltaY) &&
+        !e.shiftKey &&
+        zoom <= 1 &&
+        stage.scrollWidth <= stage.clientWidth &&
+        localStorage.getItem("swipeBack") !== "false"
+      ) {
+        swipe -= e.deltaX;
+        if (swipe >= 100) $("#back").click();
+      } else swipe = 0;
     },
     { passive: false },
   );

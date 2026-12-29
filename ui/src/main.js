@@ -1,5 +1,8 @@
+import { convert } from "./convert.js";
 import { desktop, pickFiles, restore } from "./api.js";
 import {
+  Settings,
+  Info,
   FolderOpen,
   RotateCw,
   Contrast,
@@ -20,6 +23,7 @@ import {
   $,
   home,
   menu,
+  fileInfo,
   dialog,
   load,
   button,
@@ -141,13 +145,55 @@ theme.onchange = () => {
   applyTheme();
 };
 applyTheme();
+function setting(title, control, hint) {
+  const label = document.createElement("label"),
+    text = document.createElement("span");
+  text.textContent = title;
+  if (hint) {
+    const note = document.createElement("small");
+    note.textContent = hint;
+    text.append(note);
+  }
+  label.append(text, control);
+  return label;
+}
+function toggle(key, title, hint) {
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.setAttribute("role", "switch");
+  input.checked = localStorage.getItem(key) !== "false";
+  input.onchange = () => localStorage.setItem(key, input.checked);
+  return setting(title, input, hint);
+}
 $("#settings").onclick = () => {
-  message(
-    "Settings",
-    "Recent files and reading positions are saved locally. Folder scans last for this session.",
-  );
+  message("Settings", "", Settings);
+  const delay = document.createElement("input");
+  delay.type = "number";
+  delay.min = 0;
+  delay.max = 3600;
+  delay.value = localStorage.getItem("fadeSeconds") ?? 3;
+  delay.onchange = () => {
+    if (!delay.value || !delay.checkValidity())
+      delay.value = localStorage.getItem("fadeSeconds") ?? 3;
+    localStorage.setItem("fadeSeconds", delay.value);
+  };
   $("#detail").append(
-    theme,
+    setting("Appearance", theme),
+    toggle(
+      "singleClick",
+      "Open files with one click",
+      "Turn off to use a double-click.",
+    ),
+    toggle(
+      "swipeBack",
+      "Swipe right to go back",
+      "Use two fingers on the trackpad.",
+    ),
+    setting(
+      "Hide controls after (seconds)",
+      delay,
+      "Set to 0 to keep controls visible.",
+    ),
     button("Hide sample files", Trash2, () => {
       for (const s of samples) {
         const i = library.indexOf(s);
@@ -275,7 +321,7 @@ function card(item) {
   el.onclick = (e) => {
     if (
       !e.target.closest("input,button") &&
-      (e.detail === 2 || e.pointerType === "touch")
+      (localStorage.getItem("singleClick") !== "false" || e.detail === 2)
     )
       openItem(item);
   };
@@ -290,11 +336,18 @@ function choices(items) {
   const first = items[0];
   return [
     button("Open", FolderOpen, () => openItem(first)),
+    ...(items.length === 1
+      ? [button("File info", Info, () => fileInfo(first))]
+      : []),
+    button("Convert", FileOutput, () =>
+      items.length === 1
+        ? convert(first)
+        : message("Convert", "Select one file first."),
+    ),
     ...[
       ["Compress", Minimize2],
       ["Merge", Combine],
       ["Split", Scissors],
-      ["Convert", FileOutput],
       ["Rotate", RotateCw],
       ["Invert", Contrast],
       ["Share", Share2],

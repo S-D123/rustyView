@@ -16,9 +16,9 @@ try {
   await first.locator("input").check();
   await p.locator("#actions").waitFor();
   await first.click({ button: "right" });
-  assert.equal(await p.locator("#menu button").count(), 8);
+  assert.equal(await p.locator("#menu button").count(), 9);
   await p.keyboard.press("Escape");
-  await first.dblclick();
+  await first.click();
   await p.waitForFunction(
     () => document.querySelector("#pages canvas")?.width > 300,
   );
@@ -42,12 +42,12 @@ try {
   await p.click("#next");
   await p.locator('#pages canvas[data-index="1"]').waitFor();
   await p.click("#back");
-  await first.dblclick();
+  await first.click();
   await p.locator("#viewer").waitFor();
   assert.equal(await p.inputValue("#number"), "2");
   await p.click("#back");
   await p.getByText("Images", { exact: true }).click();
-  await first.dblclick();
+  await first.click();
   await p.locator('#pages canvas[data-index="0"]').waitFor();
   assert.equal(await p.textContent("#total"), "/ 1");
   await p.click("#back");
@@ -67,7 +67,7 @@ try {
     if (!process.argv[2]) await p.click("#next");
     await p.click("#back");
     await p.reload();
-    await p.locator("article").first().dblclick();
+    await p.locator("article").first().click();
     await p.locator('#pages canvas[data-index="0"]').waitFor();
     assert.match(await p.textContent("#title"), /\.pdf$/i);
     if (!process.argv[2]) assert.equal(await p.inputValue("#number"), "2");

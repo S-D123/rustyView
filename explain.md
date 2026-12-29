@@ -2,6 +2,18 @@
 
 The Tauri app opens documents locally and renders PDFs through Rust. Sample covers are pre-rendered. The optional browser preview uses PDF.js.
 
+## Desktop launch and reading controls
+
+`npm run tauri dev` starts Vite and opens the desktop app. [Tauri configuration](src-tauri/tauri.conf.json) starts the window maximized and sets a centered 1040 by 680 restore size. On Windows, `npm run tauri build -- --bundles nsis` embeds the production UI and creates an installer. Run `target/release/rustyview.exe` to open that build directly.
+
+[The viewer](ui/src/viewer.js) displays one document at a time. Back and swipe-back share the same unsaved changes prompt. Leaving the document releases its page cache, form preview and source handles.
+
+[The page strip](ui/src/pages.js) groups pages into rows of one or two. Scrolling tracks the row while clicks, search, edits and thumbnails use individual page indices. On Windows the [Tauri entry point](src-tauri/src/lib.rs) enables WebView2 pinch input. The viewer handles pinch events reported as Ctrl+wheel with a continuous scale factor around the pointer. Pressing Ctrl while using the wheel applies discrete zoom steps. Unmodified vertical wheel events scroll. A predominantly horizontal rightward swipe needs 100 pixels of accumulated motion with gaps under 200 ms and no horizontal overflow. Trackpad drivers can report gestures differently.
+
+Settings stores the click, swipe and fade preferences locally. The timer button remembers the previous delay. Auto-fade slides the workspace into the toolbar area while keeping the page scale fixed. Wheel input restores the controls. The strip uses the rendered aspect ratio of the active page or pair to constrain horizontal scrolling. Search and markup keep the controls visible. [File info](ui/src/dom.js) uses library metadata and the source PDF count. From the library it opens a temporary document to count pages and closes it without updating recents.
+
+Run `node tests/reader-smoke.js` with Chrome installed and `npm run dev` running. It simulates a Chromium pinch and checks scrolling, full-height reading, two-page selection, info and preferences.
+
 ## Native PDF milestones 1–3
 
 1. **Core.** `DocumentInfo` carries a session ID, file name and page count. `PageInfo` describes the page in PDF points. Typed errors distinguish file access, invalid PDFs, passwords, page bounds, render limits and worker failures.
@@ -33,9 +45,11 @@ The [native round-trip test](crates/engine/tests/edit.rs) checks text, geometry,
 
 **12 · Forms.** [The engine](crates/engine/src/forms.rs) checks the PDFium catalog before loading the field editor. The shared editor reads AcroForm names, options and current values. It skips read-only fields and password inputs, and rejects XFA. Apply updates the preview using a temporary document. Saving writes the new field values and appearances. Pending field changes block page restructuring until saved because importing pages can discard the form catalog.
 
-**13 · Compression.** [The desktop compressor](crates/compress/src/lib.rs) uses lopdf to prune unused objects and compress eligible streams. It downsamples and re-encodes ordinary 8-bit RGB JPEGs with the image crate. Small uses a 1,200-pixel long edge and quality 50. Balanced uses 2,000 and 75. High quality uses 4,096 and 92. Images with masks, custom decoding or unsupported color spaces stay untouched. The mobile and browser paths use the local canvas JPEG encoder. The size preview measures the candidate bytes, and Save copy uses that candidate. Compression never requires overwriting the open file.
+**13 · Compression.** [The desktop compressor](crates/compress/src/lib.rs) packs PDF objects and prunes unused ones. It handles ordinary 8-bit RGB and grayscale JPEGs, including ASCII85-wrapped data. Small and Balanced also accept raw and Flate-compressed image data with bounded decoding. Images with masks, custom decoding or unsupported color spaces stay untouched. Small caps the long edge at 1,050 pixels with JPEG quality 38, Balanced uses 1,680 and 65, and High quality uses 4,096 and 92. The browser and mobile paths re-encode supported RGB JPEGs with the canvas encoder. The size preview measures the candidate bytes, and Save copy uses that candidate. Compression never requires overwriting the open file.
 
 Edited desktop PDFs cross the Tauri bridge as binary data. Rust reopens them with PDFium and checks the page count and dimensions before using the existing temporary-file and recovery-copy path.
+
+**14. Conversion.** [Convert](ui/src/convert.js) uses the document renderer for PNG, JPEG and WebP export, the text layer for plain text, and pdf-lib for image-to-PDF conversion. On desktop the native picker chooses a new file and a temporary sibling is committed without overwriting an existing destination. The browser uses a local download.
 
 **15 · Polish and release.** Settings stores the appearance preference locally. The viewer supports keyboard tool selection, safe-area insets and a horizontally scrollable tool row on small screens. [The shared Tauri entry point](src-tauri/src/lib.rs) handles desktop and mobile startup. Windows targets NSIS and MSI. Linux targets deb, RPM and AppImage. The iOS layout has browser coverage only. A native iOS build still needs Xcode and a compatible signed PDFium library.
 

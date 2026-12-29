@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <title>rustyView</title>
     <link rel="icon" href="/mark.svg" />
     <link rel="stylesheet" href="/src/style.css" />
@@ -63,23 +66,35 @@
       <div id="actions" hidden></div>
     </div>
     <div id="viewer" hidden>
-      <header>
-        <button title="Back to library" id="back">
-          <i data-icon="ArrowLeft"></i></button
-        ><strong id="title"></strong>
-        <button title="Search document" id="find">
-          <i data-icon="Search"></i>
-        </button>
-        <button title="Rotate clockwise" id="rotate">
-          <i data-icon="RotateCw"></i>
-        </button>
-        <button title="Invert colors" id="invert">
-          <i data-icon="Contrast"></i>
-        </button>
-        <button id="saveAs" title="Save As">Save As</button
-        ><button class="primary" id="save"><i data-icon="Save"></i>Save</button>
-      </header>
-      <div id="tools"></div>
+      <div id="editor">
+        <header>
+          <button title="Back to library" id="back">
+            <i data-icon="ArrowLeft"></i></button
+          ><strong id="title"></strong>
+          <button
+            id="autoFade"
+            title="Auto-fade controls"
+            aria-label="Auto-fade controls"
+          >
+            <i data-icon="Timer"></i>
+          </button>
+          <button id="info" title="File info"><i data-icon="Info"></i></button>
+          <button title="Search document" id="find">
+            <i data-icon="Search"></i>
+          </button>
+          <button title="Rotate clockwise" id="rotate">
+            <i data-icon="RotateCw"></i>
+          </button>
+          <button title="Invert colors" id="invert">
+            <i data-icon="Contrast"></i>
+          </button>
+          <button id="saveAs" title="Save As">Save As</button
+          ><button class="primary" id="save">
+            <i data-icon="Save"></i>Save
+          </button>
+        </header>
+        <div id="tools"></div>
+      </div>
       <section id="searchbar" hidden>
         <input
           id="findText"
@@ -121,15 +136,18 @@
         ><button id="next" title="Next page">
           <i data-icon="ChevronRight"></i>
         </button>
+        <button id="spread" title="Two-page view" aria-pressed="false">
+          <i data-icon="BookOpen"></i>
+        </button>
         <button id="minus" title="Zoom out"><i data-icon="Minus"></i></button
         ><button id="zoom" title="Fit page"></button
         ><button id="plus" title="Zoom in"><i data-icon="Plus"></i></button>
       </footer>
     </div>
     <div id="menu" popover></div>
-    <dialog>
+    <dialog aria-labelledby="dialog-title">
       <button id="close" title="Close"><i data-icon="X"></i></button>
-      <h2></h2>
+      <h2 id="dialog-title"></h2>
       <div id="detail"></div>
     </dialog>
     <input

@@ -13,7 +13,7 @@ try {
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto("http://localhost:1420");
-  await p.locator("article").first().dblclick();
+  await p.locator("article").first().click();
   const title = p
     .locator('.textLayer[data-page="0"] span')
     .filter({ hasText: /Design/ })

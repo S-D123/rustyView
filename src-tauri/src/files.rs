@@ -21,6 +21,7 @@ pub struct Entry {
     id: DocId,
     name: String,
     size: u64,
+    created: Option<u64>,
     modified: u64,
     pdf: bool,
 }
@@ -92,6 +93,11 @@ fn entry(path: &Path) -> Option<Entry> {
         pdf: name.to_ascii_lowercase().ends_with(".pdf"),
         name,
         size: metadata.len(),
+        created: metadata
+            .created()
+            .ok()
+            .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|duration| duration.as_millis() as u64),
         modified,
     })
 }
@@ -208,4 +214,56 @@ pub async fn position(app: AppHandle, item: Recent) -> Reply<()> {
             .map_err(|e| e.to_string())
     })
     .await
+}
+
+#[tauri::command]
+pub async fn save_conversion(request: tauri::ipc::Request<'_>) -> Reply<bool> {
+    #[cfg(mobile)]
+    return Err("Use local export on mobile".into());
+    #[cfg(desktop)]
+    {
+        use std::io::Write;
+        let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+            return Err("Expected file bytes".into());
+        };
+        let ext = request
+            .headers()
+            .get("x-format")
+            .and_then(|s| s.to_str().ok())
+            .unwrap_or("");
+        if bytes.is_empty() || !matches!(ext, "jpg" | "webp" | "png" | "txt" | "pdf") {
+            return Err("Invalid conversion output".into());
+        }
+        let ext = ext.to_owned();
+        let data = bytes.clone();
+        blocking(move || {
+            let Some(mut path) = rfd::FileDialog::new()
+                .set_title("Save converted copy")
+                .set_file_name(format!("converted.{ext}"))
+                .add_filter(ext.to_uppercase(), &[ext.as_str()])
+                .save_file()
+            else {
+                return Ok(false);
+            };
+            if path.extension().is_none() {
+                path.set_extension(&ext);
+            }
+            if !path
+                .extension()
+                .is_some_and(|s| s.eq_ignore_ascii_case(&ext))
+            {
+                return Err(format!("Choose a .{ext} file"));
+            }
+            let mut tmp =
+                tempfile::NamedTempFile::new_in(path.parent().ok_or("Invalid destination")?)
+                    .map_err(|e| e.to_string())?;
+            tmp.write_all(&data)
+                .and_then(|_| tmp.as_file().sync_all())
+                .map_err(|e| e.to_string())?;
+            tmp.persist_noclobber(path)
+                .map_err(|e| format!("Choose a new file name. {e}"))?;
+            Ok(true)
+        })
+        .await
+    }
 }

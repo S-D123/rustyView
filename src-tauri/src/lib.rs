@@ -54,6 +54,12 @@ fn pdfium_path(app: &AppHandle) -> Reply<PathBuf> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let mut context = tauri::generate_context!();
+    #[cfg(windows)]
+    {
+        // Wry uses this flag for WebView2 pinch input as well as zoom shortcuts.
+        context.config_mut().app.windows[0].zoom_hotkeys_enabled = true;
+    }
     tauri::Builder::default()
         .manage(viewer::Engine::default())
         .manage(AtomicBool::new(false))
@@ -92,8 +98,9 @@ pub fn run() {
             files::recent_files,
             files::pick_files,
             files::read_image,
+            files::save_conversion,
             files::position
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Failed to launch rustyView");
 }
