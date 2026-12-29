@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "src-tauri"]
+default-members = ["crates/*"]
+
+[workspace.dependencies]
+rustyview-core = { path = "crates/core" }
+serde = { version = "1", features = ["derive"] }

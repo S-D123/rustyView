@@ -1,0 +1,7 @@
+/target/
+/node_modules/
+/ui/dist/
+/src-tauri/gen/
+/*.pdf
+/src-tauri/native/*
+!/src-tauri/native/README.md

@@ -1,0 +1,13 @@
+[package]
+name = "rustyview-engine"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rustyview-core.workspace = true
+serde.workspace = true
+tempfile = "3"
+pdfium-render = { version = "0.9.8", default-features = false, features = ["pdfium_8179", "thread_safe"] }
+
+[dev-dependencies]
+png = "0.18"
