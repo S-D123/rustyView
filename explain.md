@@ -2,6 +2,16 @@
 
 The Tauri app opens documents locally and renders PDFs through Rust. Sample covers are pre-rendered. The optional browser preview uses PDF.js.
 
+## Interface and offline operation
+
+JavaScript handles the WebView interface, gestures, editing history and calls into Rust. The browser preview also needs PDF.js and pdf-lib for document work. The desktop app uses Rust and PDFium for native PDF operations.
+
+[Liquid Glass](ui/src/glass.jsx) loads React, the glass controls and their styles when the local setting is enabled. The controls delegate to the existing actions so keyboard shortcuts and buttons share the same logic. Disabling the setting restores the original controls. The build includes the [MIT-licensed components](ui/src/components/liquid-glass/LICENSE) from [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass/tree/64e81488d06060c6e5d3a4625a25d8fcf31afc0b) for offline use.
+
+[Notifications](ui/src/dom.js) use a lower-right stack or the glass toaster. Settings, file details, forms and unsaved changes still use dialogs. Desktop Save uses the original destination directly. Save As keeps the system picker and confirmation for an existing destination.
+
+[Desktop folder scans](src-tauri/src/files.rs) resolve paths, stay inside the selected root and skip directories already visited. The save command accepts only the four defined operations. The release [content security policy](src-tauri/tauri.conf.json) restricts connections to the app and Tauri IPC and blocks embedded objects, frames, base URL changes and form submissions. These controls do not sandbox the native PDF decoder. Recovery copies retain the original contents on disk.
+
 ## Desktop launch and reading controls
 
 `npm run tauri dev` starts Vite and opens the desktop app. [Tauri configuration](src-tauri/tauri.conf.json) starts the window maximized and sets a centered 1040 by 680 restore size. On Windows, `npm run tauri build -- --bundles nsis` embeds the production UI and creates an installer. Run `target/release/rustyview.exe` to open that build directly.

@@ -73,11 +73,11 @@ impl Files {
 }
 
 fn entry(path: &Path) -> Option<Entry> {
+    let path = path.canonicalize().ok()?;
     let name = path.file_name()?.to_str()?.to_owned();
     if !supported(&name) {
         return None;
     }
-    let path = path.canonicalize().ok()?;
     let metadata = fs::metadata(&path).ok()?;
     if !metadata.is_file() {
         return None;
@@ -126,9 +126,15 @@ pub async fn recent_files(app: AppHandle) -> Reply<(Vec<Recent>, Vec<Entry>)> {
 
 #[cfg(desktop)]
 fn scan(root: PathBuf) -> Reply<Vec<Entry>> {
-    let mut dirs = vec![root];
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    let mut dirs = vec![root.clone()];
+    let mut visited = HashSet::new();
     let mut files = Vec::new();
     while let Some(dir) = dirs.pop() {
+        let dir = dir.canonicalize().map_err(|e| e.to_string())?;
+        if !dir.starts_with(&root) || !visited.insert(dir.clone()) {
+            continue;
+        }
         for item in fs::read_dir(dir).map_err(|e| e.to_string())? {
             let item = item.map_err(|e| e.to_string())?;
             let kind = item.file_type().map_err(|e| e.to_string())?;
@@ -136,7 +142,13 @@ fn scan(root: PathBuf) -> Reply<Vec<Entry>> {
                 dirs.push(item.path())
             } else if kind.is_file() {
                 if let Some(f) = entry(&item.path()) {
-                    files.push(f)
+                    if f.id
+                        .0
+                        .strip_prefix("file:")
+                        .is_some_and(|path| Path::new(path).starts_with(&root))
+                    {
+                        files.push(f)
+                    }
                 }
             }
         }
@@ -266,4 +278,20 @@ pub async fn save_conversion(request: tauri::ipc::Request<'_>) -> Reply<bool> {
         })
         .await
     }
+}
+
+#[cfg(all(test, desktop))]
+#[test]
+fn scan_only_returns_supported_files_inside_the_selected_folder() {
+    let parent = tempfile::tempdir().unwrap();
+    let folder = parent.path().join("library");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("book.pdf"), b"book").unwrap();
+    fs::write(folder.join("notes.txt"), b"notes").unwrap();
+    fs::write(parent.path().join("outside.pdf"), b"outside").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(parent.path(), folder.join("link")).unwrap();
+    let entries = scan(folder).unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].name, "book.pdf");
 }

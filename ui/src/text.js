@@ -1,4 +1,4 @@
-import { $, message } from "./dom.js";
+import { $, notify } from "./dom.js";
 
 const measure = document.createElement("canvas").getContext("2d");
 measure.font = "100px sans-serif";
@@ -192,13 +192,13 @@ export function textSearch(pages, jump) {
 export async function copySelection() {
   const range = window.getSelection();
   if (!range?.toString() || !$("#pages").contains(range.anchorNode)) {
-    message("Copy text", "Drag over document text first.");
+    notify("Copy text", "Drag over document text first.");
     return;
   }
   try {
     await navigator.clipboard.writeText(range.toString());
   } catch {
     if (!document.execCommand("copy"))
-      message("Copy text", "Use Ctrl+C to copy the selected text.");
+      notify("Copy text", "Use Ctrl+C to copy the selected text.");
   }
 }

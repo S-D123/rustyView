@@ -28,6 +28,7 @@ import {
   load,
   button,
   icon,
+  notify,
   message,
   pending,
 } from "./dom.js";
@@ -69,7 +70,7 @@ function register(item) {
 }
 function addFiles(base, items) {
   if (!items.length)
-    return message(
+    return notify(
       "No supported files",
       "Choose PDFs, JPEG, PNG or WebP images.",
     );
@@ -99,7 +100,7 @@ async function pick(folder) {
     const result = await pickFiles(folder);
     if (result) addFiles(...result);
   } catch (error) {
-    message("Could not select files", String(error));
+    notify("Could not select files", String(error), "error");
   }
 }
 $("#add").onclick = () => pick(true);
@@ -161,8 +162,14 @@ function toggle(key, title, hint) {
   const input = document.createElement("input");
   input.type = "checkbox";
   input.setAttribute("role", "switch");
-  input.checked = localStorage.getItem(key) !== "false";
-  input.onchange = () => localStorage.setItem(key, input.checked);
+  input.checked =
+    key === "liquidGlass"
+      ? localStorage.getItem(key) === "true"
+      : localStorage.getItem(key) !== "false";
+  input.onchange = () => {
+    localStorage.setItem(key, input.checked);
+    if (key === "liquidGlass") applyGlass();
+  };
   return setting(title, input, hint);
 }
 $("#settings").onclick = () => {
@@ -179,6 +186,11 @@ $("#settings").onclick = () => {
   };
   $("#detail").append(
     setting("Appearance", theme),
+    toggle(
+      "liquidGlass",
+      "Liquid Glass",
+      "Use refractive controls and notifications.",
+    ),
     toggle(
       "singleClick",
       "Open files with one click",
@@ -204,7 +216,22 @@ $("#settings").onclick = () => {
       navigate("");
     }),
   );
+  glass?.settings();
 };
+let glass;
+async function applyGlass() {
+  if (localStorage.getItem("liquidGlass") === "true") {
+    try {
+      glass ??= await import("./glass.jsx");
+      if (localStorage.getItem("liquidGlass") === "true") glass.enable();
+    } catch (error) {
+      localStorage.removeItem("liquidGlass");
+      glass?.disable();
+      dialog.close();
+      notify("Could not enable Liquid Glass", String(error), "error");
+    }
+  } else glass?.disable();
+}
 function group(id, change) {
   const buttons = [...document.querySelectorAll(id + " button")];
   buttons.forEach(
@@ -220,6 +247,7 @@ group("#filters", (i) => {
   refresh();
 });
 group("#views", (i) => files.classList.toggle("list", !!i));
+applyGlass();
 $("#query").oninput = $("#sort").onchange = refresh;
 
 const queue = [];
@@ -342,7 +370,7 @@ function choices(items) {
     button("Convert", FileOutput, () =>
       items.length === 1
         ? convert(first)
-        : message("Convert", "Select one file first."),
+        : notify("Convert", "Select one file first."),
     ),
     ...[
       ["Compress", Minimize2],
@@ -359,7 +387,7 @@ function choices(items) {
               ["Rotate", "Invert", "Split", "Compress"].includes(label)
             ? openItem(first, label)
             : ["Merge", "Split", "Rotate", "Invert", "Compress"].includes(label)
-              ? message(label, "Select one document first.")
+              ? notify(label, "Select one document first.")
               : pending(label),
       ),
     ),
@@ -385,7 +413,7 @@ async function start() {
         Object.assign(item, { position: match.position, opened: match.opened });
     }
   } catch (error) {
-    message("History unavailable", String(error));
+    notify("History unavailable", String(error), "error");
   }
   navigate("");
 }

@@ -75,11 +75,46 @@ dialog.onclose = () => {
   if (!dialog.open) $("#detail").replaceChildren();
 };
 $("#close").onclick = () => dialog.close();
+export function notify(title, detail, type = "info") {
+  menu.hidePopover();
+  if (document.documentElement.classList.contains("glass")) {
+    import("./glass.jsx").then(({ toast }) =>
+      toast[type](title, { description: detail }),
+    );
+    return;
+  }
+  const card = document.createElement("div"),
+    heading = document.createElement("strong");
+  heading.textContent = title;
+  card.className = type;
+  const dismiss = () => card.remove();
+  card.append(
+    button("Dismiss notification", X, dismiss, true),
+    heading,
+    detail,
+  );
+  const notices = $("#notices");
+  notices.append(card);
+  while (notices.childElementCount > 3) notices.firstChild.remove();
+  let timer;
+  const resume = () => {
+    clearTimeout(timer);
+    timer = setTimeout(dismiss, type === "error" ? 12000 : 6500);
+  };
+  card.onmouseenter = () => clearTimeout(timer);
+  card.onmouseleave = resume;
+  card.addEventListener("focusin", card.onmouseenter);
+  card.addEventListener("focusout", resume);
+  resume();
+}
 const pending = (name) =>
-  message(name, "Planned for a later module. Your files are unchanged.");
+  notify(name, "Planned for a later module. Your files are unchanged.");
 const load = async (item) => (await import("./render.js")).openDocument(item);
 export { $, home, menu, viewer, dialog, load, button, icon, message, pending };
 
+export function displayPath(path) {
+  return path.replace(/^\\\\\?\\UNC\\/i, "\\\\").replace(/^\\\\\?\\/, "");
+}
 export function fileInfo(item, count) {
   message("File info", "", Info);
   const info = document.createElement("dl");
@@ -94,10 +129,7 @@ export function fileInfo(item, count) {
   }
   row("Name", item.name);
   if (item.id.startsWith("file:")) {
-    const path = item.id
-      .slice(5)
-      .replace(/^\\\\\?\\UNC\\/i, "\\\\")
-      .replace(/^\\\\\?\\/, "");
+    const path = displayPath(item.id.slice(5));
     row("Folder path", path.slice(0, -item.name.length));
   } else if (item.folder) row("Folder", item.folder);
   row(

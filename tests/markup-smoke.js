@@ -78,12 +78,8 @@ try {
       p.click(selector),
     ]);
     const bytes = await readFile(await file.path());
-    await p.waitForFunction(
-      () =>
-        document.querySelector("h2").textContent === "Saved" &&
-        document.querySelector("dialog").open,
-    );
-    await p.click("#close");
+    await p.locator("#notices .success").waitFor();
+    await p.click("#notices button");
     return bytes;
   };
   const saved = await download("#saveAs");

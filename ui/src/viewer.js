@@ -26,6 +26,8 @@ import { editHistory, pageList, splitPlan } from "./edit.js";
 import { textSearch, copySelection } from "./text.js";
 import {
   fileInfo,
+  displayPath,
+  notify,
   $,
   home,
   menu,
@@ -132,14 +134,14 @@ export function setupViewer(refresh, register) {
       plan.length !== sources[0].count ||
       plan.some((p, i) => p.doc !== sources[0] || p.index !== i)
     )
-      return message(
+      return notify(
         "Fill form",
         "Fill forms before changing the page order or merging PDFs.",
       );
     viewer.inert = busy = true;
     try {
       if (native && !(await sources[0].hasForm()))
-        return message("Fill form", "No editable fields were found.");
+        return notify("Fill form", "No editable fields were found.");
       const { editFields } = await import("./pdf-edit.js");
       await editFields(
         await exportGroup(pageList(sources[0])),
@@ -150,7 +152,7 @@ export function setupViewer(refresh, register) {
         },
       );
     } catch (e) {
-      message("Could not read form", String(e));
+      notify("Could not read form", String(e), "error");
     } finally {
       viewer.inert = busy = false;
     }
@@ -254,7 +256,7 @@ export function setupViewer(refresh, register) {
       const ref = history.pages[index];
       if (ref.doc === sources[0])
         remember(current, ref.index, 0).catch((e) =>
-          message("Could not save reading position", String(e)),
+          notify("Could not save reading position", String(e), "error"),
         );
     }
     strip.paint(index, changed);
@@ -356,7 +358,7 @@ export function setupViewer(refresh, register) {
       ["Merge", "Split", "Compress"].includes(action) &&
       [item, ...others].some((f) => !f.pdf)
     )
-      return message(action, "Choose PDF files only.");
+      return notify(action, "Choose PDF files only.");
     if (busy || current) return;
     busy = home.inert = true;
     try {
@@ -394,7 +396,7 @@ export function setupViewer(refresh, register) {
       if (action === "Split") splitDialog();
       if (action === "Compress") compression();
     } catch (e) {
-      message("Could not open file", String(e));
+      notify("Could not open file", String(e), "error");
     } finally {
       busy = home.inert = false;
     }
@@ -416,7 +418,7 @@ export function setupViewer(refresh, register) {
       rebuild(first);
     } catch (e) {
       for (const doc of added) doc.close();
-      message("Could not merge", String(e));
+      notify("Could not merge", String(e), "error");
     } finally {
       busy = viewer.inert = false;
     }
@@ -488,14 +490,17 @@ export function setupViewer(refresh, register) {
           await openItem(file);
         }
       }
-      message(
+      notify(
         "Saved",
         (native && !desktop ? "Saved in the local rustyView library\n" : "") +
           outputs.map((f) => f.name).join(", ") +
-          (result.backup ? "\nBackup saved at " + result.backup : ""),
+          (result.backup
+            ? "\nBackup saved at " + displayPath(result.backup)
+            : ""),
+        "success",
       );
     } catch (e) {
-      message("Could not save PDF", String(e));
+      notify("Could not save PDF", String(e), "error");
     } finally {
       busy = viewer.inert = false;
     }

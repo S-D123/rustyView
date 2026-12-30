@@ -10,7 +10,7 @@ import {
   PDFRadioGroup,
   PDFOptionList,
 } from "pdf-lib";
-import { $, dialog, message, button } from "./dom.js";
+import { $, dialog, message, notify, button } from "./dom.js";
 import { Check } from "lucide";
 
 function formOf(pdf) {
@@ -65,7 +65,7 @@ export async function editFields(data, values, commit) {
     inputs.push({ name, input, label, field, initial });
   }
   if (!inputs.length)
-    return message("Fill form", "No editable fields were found.");
+    return notify("Fill form", "No editable fields were found.");
   message(
     "Fill form",
     "Apply changes, then save the PDF to keep the filled fields.",

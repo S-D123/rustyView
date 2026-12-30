@@ -1078,3 +1078,53 @@ dialog.panel {
     display: none;
   }
 }
+
+#notices {
+  position: fixed;
+  inset: auto max(18px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) auto;
+  width: min(360px, calc(100vw - 36px));
+  z-index: 12;
+  display: grid;
+  gap: 10px;
+  pointer-events: none;
+}
+#notices > div {
+  pointer-events: auto;
+  background: white;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 32px #10182826;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+  max-height: 25dvh;
+  overflow: auto;
+}
+.dark #notices > div {
+  background: #282c34;
+}
+#notices strong {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+#notices button {
+  float: right;
+  margin: -7px -8px 0 8px;
+}
+#notices .success strong::before,
+#notices .error strong::before {
+  content: "";
+  display: inline-block;
+  margin-right: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22a776;
+}
+#notices .error strong::before {
+  background: var(--accent);
+}

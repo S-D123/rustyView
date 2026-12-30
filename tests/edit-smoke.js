@@ -64,18 +64,14 @@ try {
   const part = await download("#detail button.primary");
   assert.equal(part.getPageCount(), 3);
   assert.equal(part.getPage(0).getRotation().angle, 90);
-  await p.waitForFunction(
-    () => document.querySelector("h2").textContent === "Saved",
-  );
-  await p.click("#close");
+  await p.locator("#notices .success").waitFor();
+  assert.ok(!(await p.isVisible("dialog")));
+  await p.click("#notices button");
   const merged = await download("#saveAs");
   assert.equal(merged.getPageCount(), 8);
-  await p.waitForFunction(
-    () =>
-      document.querySelector("h2").textContent === "Saved" &&
-      document.querySelector("dialog").open,
-  );
-  await p.click("#close");
+  await p.locator("#notices .success").waitFor();
+  assert.ok(!(await p.isVisible("dialog")));
+  await p.click("#notices button");
   assert.equal(await p.textContent("#total"), "/ 8");
   assert.deepEqual(errors, []);
   // Exercise the Android storage path with a stub for native PDF export.

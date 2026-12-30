@@ -39,6 +39,12 @@ npm run dev
 
 Open [localhost:1420](http://localhost:1420). This optional UI preview uses PDF.js. The Tauri app uses Rust and PDFium.
 
+## Appearance and notifications
+
+**Settings > Liquid Glass** is off by default. Turn it on for refractive controls in the library, viewer and settings. The choice stays on this device and works with light and dark themes. The effect uses WebGL and may need graphics acceleration. Turn it off to return to the original controls.
+
+Save, export and error notices appear in the lower right and disappear automatically. The file picker and prompts that need a decision stay interactive.
+
 ## Reading locally
 
 - **Open file** accepts PDFs, JPEG, PNG and WebP. Use **+** beside Folders to scan a directory through the system picker where supported.
@@ -114,7 +120,7 @@ The same shortcuts accept Command in place of Ctrl.
 
 ### Keeping the original safe
 
-On desktop, **Save As** lets you choose a new path. Replacing a file requires confirmation. rustyView validates the output, writes a temporary file beside the destination and keeps the old file as `rustyView-backup-….pdf` in the same folder. The backup contains the entire original, including any deleted pages. Remove it when you no longer need it.
+On Windows and Linux, **Save** updates the open local PDF without a second confirmation. **Save As** opens the system picker and asks before replacing an existing file. rustyView validates the output, writes a temporary file beside the destination and keeps the old file as `rustyView-backup-….pdf` in the same folder. The backup contains the entire original, including any deleted pages. Remove it when you no longer need it.
 
 Use **Save As** for documents with bookmarks, attachments, metadata or interactive forms. Rebuilding a page list can omit these features. Rotation alone keeps the document catalog. The native editor refuses signed and protected PDFs. Search and copy rely on accessible embedded text.
 
@@ -131,7 +137,7 @@ Android saves local copies inside rustyView. **Save As** names a separate copy. 
 | File actions | Merge, split, extract, compress, Save, Save As and format conversion | Native share sheet |
 | Sync | Revision-aware resume rules and page transfer order in Rust | Account authentication, storage provider, page encoding and transfer |
 
-Page edits stay in memory until you save. Planned toolbar actions open an explanatory dialog.
+Page edits stay in memory until you save. Planned toolbar actions show a notice.
 
 ## Render a PDF from Rust
 
@@ -196,6 +202,7 @@ npm test                   # library rules, page order and split ranges
 npm run build              # production UI
 node tests/smoke.js        # with npm run dev running and Chrome installed
 node tests/convert-smoke.js # verifies PDF, PNG, JPEG, WebP and plain text exports
+node tests/glass-smoke.js  # toggle, reload, save notice and original controls
 node tests/reader-smoke.js # gestures, two-page view, info and settings
 node tests/edit-smoke.js   # same setup, verifies clipboard and exported PDFs
 node tests/markup-smoke.js # generates target/fields.pdf and target/markup.pdf

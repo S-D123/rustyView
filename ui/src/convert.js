@@ -1,5 +1,5 @@
 import { FileOutput } from "lucide";
-import { $, button, dialog, load, message } from "./dom.js";
+import { $, button, dialog, load, message, notify } from "./dom.js";
 import { saveConversion } from "./api.js";
 
 async function encode(doc, format, page) {
@@ -74,6 +74,11 @@ export function convert(item) {
         item.name.replace(/\.[^.]+$/, "") + (page.hidden ? "" : "-page-" + n);
       if (await saveConversion(blob, stem, format.value)) {
         if (submit.isConnected) dialog.close();
+        notify(
+          "Converted",
+          item.name + " to " + names[format.value],
+          "success",
+        );
       } else report.textContent = "";
     } catch (e) {
       report.textContent = String(e);

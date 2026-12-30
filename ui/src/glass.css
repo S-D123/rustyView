@@ -1,0 +1,88 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source(none);
+@source "./components/liquid-glass";
+@source "./glass.jsx";
+@custom-variant dark (&:where(.dark, .dark *));
+
+.glass {
+  --sky: #c9e5ff;
+  --peach: #ffdac6;
+  --paper: #f6f7fd;
+  --panel: #ffffff9e;
+}
+.glass.dark {
+  --sky: #234161;
+  --peach: #583444;
+  --paper: #151923;
+  --panel: #171c29ab;
+}
+.glass #home,
+.glass #editor,
+.glass dialog.panel {
+  background:
+    radial-gradient(ellipse at 92% 4%, var(--peach), transparent 50%),
+    radial-gradient(ellipse at 25% 0%, var(--sky), transparent 56%),
+    var(--paper);
+}
+.glass #home {
+  background-attachment: fixed;
+}
+.glass #home aside,
+.glass #home .preview,
+.glass .search,
+.glass .sort {
+  background-color: var(--panel);
+  border-color: #ffffff32;
+}
+.glass #home .preview {
+  border-radius: 20px;
+  box-shadow: 0 6px 22px #2028400c;
+}
+.glass #home article:has(:checked) .preview {
+  border-color: var(--accent);
+}
+.glass #editor header,
+.glass #tools {
+  gap: 8px;
+}
+.glass #viewer footer {
+  background: var(--paper);
+  border-radius: 28px;
+}
+.glass-control {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.glass #detail .glass-control {
+  padding-block: 13px;
+  border-top: 1px solid var(--line);
+}
+.glass #detail .glass-control > div {
+  width: 100%;
+  justify-content: space-between;
+}
+.glass #detail .glass-control label {
+  display: flex;
+  align-items: start;
+  padding: 0;
+  border: 0;
+  gap: 3px;
+}
+.glass #detail .glass-control button {
+  margin: 0;
+  padding: 0;
+}
+.glass .controls {
+  flex-wrap: wrap;
+}
+@media (max-width: 850px) {
+  .glass #home aside {
+    background: var(--paper);
+  }
+}
+
+.glass [data-glass-toast] {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

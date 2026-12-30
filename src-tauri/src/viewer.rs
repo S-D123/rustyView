@@ -311,6 +311,9 @@ fn save_on_desktop(
         let session = docs.get(&id).ok_or("Document closed")?;
         (session.original.clone(), session.doc.info().name.clone())
     };
+    if !matches!(mode.as_str(), "save" | "as" | "split" | "compress") {
+        return Err("Unknown save operation".into());
+    }
     if parts.is_empty() || parts.iter().any(Vec::is_empty) || (parts.len() > 1 && mode != "split") {
         return Err("Select at least one page per output".into());
     }
@@ -338,7 +341,8 @@ fn save_on_desktop(
         }
         targets
     } else {
-        let dest = if let Some(dest) = original.filter(|_| mode == "save") {
+        let updating_original = mode == "save" && original.is_some();
+        let dest = if let Some(dest) = original.filter(|_| updating_original) {
             dest
         } else {
             let Some(mut path) = FileDialog::new()
@@ -361,11 +365,14 @@ fn save_on_desktop(
             }
             Destination::new(path).map_err(|e| e.to_string())?
         };
-        if dest.path().exists() {
+        if !updating_original && dest.path().exists() {
             let message = format!(
- "Replace {}? A backup will be kept alongside it. Page assembly may drop bookmarks, attachments, form behavior and metadata.",
- dest.path().display()
- );
+                "Replace {}? The previous file will be backed up in the same folder.",
+                dest.path()
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+            );
             if MessageDialog::new()
                 .set_title("Replace PDF?")
                 .set_description(message)
