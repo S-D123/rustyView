@@ -309,11 +309,20 @@ impl App {
         ] {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.strong(title);
+                    ui.label(RichText::new(title).size(15.).strong());
                     ui.label(desc);
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let (rect, r) = ui.allocate_exact_size(vec2(44., 24.), Sense::click());
+                    let r = r.on_hover_cursor(CursorIcon::PointingHand);
+                    if r.has_focus() {
+                        ui.painter().rect_stroke(
+                            rect.expand(2.),
+                            14,
+                            ui.visuals().selection.stroke,
+                            StrokeKind::Outside,
+                        );
+                    }
                     if r.clicked() {
                         *v = !*v
                     }
@@ -631,9 +640,11 @@ impl App {
             Panel::Compress => "Compress PDF",
             Panel::Move => "Move page",
         };
-        let response = Modal::new(Id::new(title)).show(ctx, |ui| {
-            self.panel_ui(ctx, ui, title, &mut panel, &mut close)
-        });
+        let response = Modal::new(Id::new(title))
+            .frame(Frame::window(&ctx.style()).inner_margin(18))
+            .show(ctx, |ui| {
+                self.panel_ui(ctx, ui, title, &mut panel, &mut close)
+            });
         if let Err(ref e) = response.inner {
             self.notify(e.to_string());
             close = true
@@ -829,7 +840,14 @@ fn desktop_controls() -> Result<()> {
         frame(a, vec![])
             .into_iter()
             .find_map(|shape| match shape.shape {
-                Shape::Text(t) if t.galley.text() == label => Some(t.pos + t.galley.size() / 2.),
+                Shape::Text(t) if t.galley.text() == label => {
+                    assert!(
+                        ctx.screen_rect()
+                            .contains_rect(Rect::from_min_size(t.pos, t.galley.size())),
+                        "{label} is clipped"
+                    );
+                    Some(t.pos + t.galley.size() / 2.)
+                }
                 _ => None,
             })
             .expect("toolbar action")

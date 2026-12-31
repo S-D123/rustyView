@@ -10,6 +10,11 @@ impl App {
         let b = self.book.as_mut().unwrap();
         let pdf = b.image.is_none();
         let s = &mut self.settings;
+        let bar = if s.glass {
+            glass::surface(ctx.style().visuals.dark_mode)
+        } else {
+            ctx.style().visuals.window_fill
+        };
         let delay = s.fade as f32;
         let visible = active
             || modal
@@ -85,17 +90,18 @@ impl App {
         }
         {
             TopBottomPanel::top("tools")
-                .frame(
-                    Frame::NONE
-                        .fill(ctx.style().visuals.window_fill)
-                        .inner_margin(10),
-                )
+                .frame(Frame::NONE.fill(bar).inner_margin(10))
                 .show_animated(ctx, visible, |ui| -> Result<()> {
                     ui.horizontal_wrapped(|ui| {
                         if action(ui, "<  Library", false).clicked() {
                             back = true
                         }
-                        ui.add(
+                        ui.add_sized(
+                            [
+                                (ui.available_size_before_wrap().x - if pdf { 576. } else { 150. })
+                                    .max(80.),
+                                34.,
+                            ],
                             Label::new(
                                 RichText::new(format!(
                                     "{}{}",
@@ -106,36 +112,35 @@ impl App {
                             )
                             .truncate(),
                         );
-                    });
-                    ui.horizontal_wrapped(|ui| {
-                        if action(
-                            ui,
-                            if s.fade > 0 { "Auto-fade" } else { "Pinned" },
-                            s.fade > 0,
-                        )
-                        .clicked()
-                        {
-                            if s.fade == 0 {
-                                s.fade = s.last.max(1)
-                            } else {
-                                s.last = s.fade;
-                                s.fade = 0
+                        ui.menu_button("View", |ui| {
+                            if ui.checkbox(&mut b.invert, "Invert colors").clicked() {
+                                ui.close_menu();
                             }
-                        }
-                        if action(ui, "Info", false).clicked() {
-                            self.panel = Some(Panel::Info(b.path.clone()))
-                        }
-                        if action(ui, "Settings", false).clicked() {
-                            self.panel = Some(Panel::Settings)
-                        }
-                        if action(ui, "Invert", b.invert).clicked() {
-                            b.invert = !b.invert
-                        }
-                        if action(ui, "Convert", false).clicked() {
+                            if ui
+                                .selectable_label(s.fade > 0, "Auto-fade controls")
+                                .clicked()
+                            {
+                                if s.fade == 0 {
+                                    s.fade = s.last.max(1)
+                                } else {
+                                    s.last = s.fade;
+                                    s.fade = 0
+                                }
+                            }
+                            if ui.button("File info").clicked() {
+                                ui.close_menu();
+                                self.panel = Some(Panel::Info(b.path.clone()))
+                            }
+                            if ui.button("Settings").clicked() {
+                                ui.close_menu();
+                                self.panel = Some(Panel::Settings)
+                            }
+                        });
+                        if ui.button("Convert").clicked() {
                             self.panel = Some(Panel::Convert)
                         }
                         if pdf {
-                            if action(ui, "Rotate", false).clicked() {
+                            if ui.button("Rotate").clicked() {
                                 b.checkpoint();
                                 b.plan.pages[b.at].rotate();
                             }
@@ -151,7 +156,7 @@ impl App {
                             {
                                 b.history(true)
                             }
-                            if action(ui, "Compress", false).clicked() {
+                            if ui.button("Compress").clicked() {
                                 self.panel = Some(Panel::Compress)
                             }
                             if action(ui, "Save As", false).clicked() {
@@ -238,11 +243,7 @@ impl App {
                 .map(|r| r.inner)
                 .transpose()?;
             TopBottomPanel::bottom("nav")
-                .frame(
-                    Frame::NONE
-                        .fill(ctx.style().visuals.window_fill)
-                        .inner_margin(10),
-                )
+                .frame(Frame::NONE.fill(bar).inner_margin(10))
                 .show_animated(ctx, visible, |ui| -> Result<()> {
                     ui.horizontal_wrapped(|ui| -> Result<()> {
                         if pdf {
@@ -363,7 +364,9 @@ impl App {
                 });
         }
         let swiped = CentralPanel::default()
-            .frame(Frame::NONE.fill(if ctx.style().visuals.dark_mode {
+            .frame(Frame::NONE.fill(if s.glass {
+                Color32::TRANSPARENT
+            } else if ctx.style().visuals.dark_mode {
                 Color32::from_rgb(16, 18, 23)
             } else {
                 Color32::from_rgb(229, 232, 238)
