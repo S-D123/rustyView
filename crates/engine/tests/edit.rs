@@ -5,7 +5,7 @@ use std::{env, fs, path::Path};
 #[ignore = "requires PDFIUM_LIBRARY"]
 fn page_operations_round_trip_without_touching_the_sources() {
     let worker = PdfWorker::start(env::var_os("PDFIUM_LIBRARY").unwrap()).unwrap();
-    let samples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/public/samples");
+    let samples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples");
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("working.pdf");
     let original = fs::read(samples.join("Design Systems.pdf")).unwrap();

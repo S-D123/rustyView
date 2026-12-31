@@ -14,7 +14,7 @@ fn missing_library_is_an_error() {
 #[ignore = "requires PDFIUM_LIBRARY pointing to a native PDFium build"]
 fn real_pdf_without_ui() {
     let library = env::var_os("PDFIUM_LIBRARY").expect("set PDFIUM_LIBRARY");
-    let samples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/public/samples");
+    let samples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples");
     let path = samples.join("Design Systems.pdf");
     {
         let worker = PdfWorker::start(&library).unwrap();

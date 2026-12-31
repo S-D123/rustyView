@@ -169,7 +169,7 @@ fn recompress(stream: &mut Stream, preset: Preset) -> Option<()> {
 
 #[test]
 fn reduces_photo_size_and_preserves_pages() {
-    let input = include_bytes!("../../../ui/public/samples/Design Systems.pdf");
+    let input = include_bytes!("../../../samples/Design Systems.pdf");
     let mut pdf = Document::load_mem(input).unwrap();
     let photo = image::RgbImage::from_fn(500, 400, |x, y| {
         image::Rgb([x as u8, y as u8, (x * y) as u8])
@@ -227,11 +227,11 @@ fn sample_sizes_and_page_counts() {
     for (name, input) in [
         (
             "Design Systems",
-            include_bytes!("../../../ui/public/samples/Design Systems.pdf").as_slice(),
+            include_bytes!("../../../samples/Design Systems.pdf").as_slice(),
         ),
         (
             "Alpine Journal",
-            include_bytes!("../../../ui/public/samples/Alpine Journal.pdf").as_slice(),
+            include_bytes!("../../../samples/Alpine Journal.pdf").as_slice(),
         ),
     ] {
         let output = compress(input, Preset::Small).unwrap();

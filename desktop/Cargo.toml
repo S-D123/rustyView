@@ -1,0 +1,18 @@
+[package]
+name = "rustyview"
+version = "0.2.0"
+edition = "2021"
+
+[dependencies]
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "persistence", "accesskit"] }
+rfd = "0.15"
+serde.workspace = true
+rustyview-core.workspace = true
+rustyview-storage = { path = "../crates/storage" }
+rustyview-engine = { path = "../crates/engine" }
+rustyview-compress = { path = "../crates/compress" }
+tempfile = "3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+lopdf = { version = "0.38", default-features = false }
+dirs = "6"
+time = "0.3"

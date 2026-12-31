@@ -245,8 +245,7 @@ fn pages_and_documents_stay_on_the_worker() {
     let worker = PdfWorker::start(std::env::var_os("PDFIUM_LIBRARY").unwrap()).unwrap();
     let owner = worker.call(|_| Ok(thread::current().id())).unwrap();
     assert_ne!(owner, thread::current().id());
-    let path =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/public/samples/Design Systems.pdf");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/Design Systems.pdf");
     let doc = worker.open(path).unwrap();
     assert_eq!(
         doc.with_page(0, |_| Ok(thread::current().id())).unwrap(),
